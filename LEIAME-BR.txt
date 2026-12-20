@@ -1,0 +1,40 @@
+MailDesk para Windows | Edição em português do Brasil
+Projeto original — SaiSkipper
+Edição brasileira e melhorias — Uerbison
+Base MIT em https://github.com/SaiSkipper/maildesk
+Revisão de origem 774318ea4ce8d27164cc93476dbdc6bd5e74f892
+
+Recursos desta edição
+- Interface em português. Selecione Português (Brasil), inglês ou árabe nas configurações.
+- Sorteio inteligente de mensagens. O programa embaralha os modelos escolhidos e usa todos antes de repetir. A prévia mostra a versão de cada contato.
+- Agendamento de campanhas. Repita a lista a cada número escolhido de horas ou dias. A contagem começa no fim da rodada anterior. Mantenha o aplicativo aberto.
+- Intervalos personalizados. Escolha segundos ou minutos e acompanhe a contagem regressiva e o nome da próxima mensagem.
+- Suporte a múltiplos provedores. Configure Gmail, Yahoo, Zoho, Outlook.com, Hotmail, Microsoft 365 ou SMTP manual. O login Microsoft requer um aplicativo registrado no Entra.
+- Gerenciamento de anexos. Salve arquivos diferentes por modelo e confira a seleção antes do envio.
+- Relatórios de envio. Consulte o histórico por modelo, filtre falhas e exporte os resultados para Excel.
+
+Extraia a pasta completa antes de abrir MailDesk.exe. Deixe a pasta _internal ao lado do programa.
+Idioma — Em Settings, localize Look e selecione Português (Brasil) em Language. Clique em Save. Salve rascunhos antes de mudar o idioma.
+Gmail — Em Configurações, clique em Criar senha de app no Google. A página oficial do Google abre no navegador. O Google gera a senha se a conta permitir. Cole-a no campo Senha de aplicativo, teste a conexão e salve a conta. A senha normal da conta não serve.
+Contatos — Importe Excel ou CSV com Nome e Email. Escreva {name} para o nome completo ou {first_name} para o primeiro nome.
+Modelos — Salve ao menos dois modelos com assunto e corpo. Confira os anexos de cada um.
+Nova mensagem — Selecione os contatos que autorizaram o envio. Marque Sortear modelos salvos por contato e escolha os modelos desejados. O texto do editor fica fora do sorteio.
+Prévia — Veja qual modelo e quais arquivos foram atribuídos a cada pessoa. Sortear novamente refaz a escolha. Cada modelo marcado entra uma vez por grupo, em ordem aleatória, sem repetições consecutivas. A contagem regressiva mostra o próximo modelo e a coluna Mensagem identifica o modelo usado. Para mensagens avulsas, aparece o assunto. Confira a prévia depois de alterar modelos ou listas.
+Enviar teste para mim usa o modelo do primeiro contato e entrega a cópia na conta remetente.
+O histórico separa os envios por modelo. Desmarque o sorteio para usar uma só mensagem.
+
+Intervalos e repetição
+Em Configurações > Envio, escolha Segundos ou Minutos, digite o valor do intervalo e salve. Exemplo: 2,5 minutos correspondem a 150 segundos. A pausa ocorre entre as mensagens da lista. Parar interrompe a rodada e cancela o agendamento.
+Em Nova mensagem, marque Repetir para toda a lista a cada. Informe o valor e escolha Horas ou Dias. O primeiro envio começa quando você confirma. A contagem começa ao fim da rodada. Com 2 repetições extras serão 3 rodadas no total. O valor 0 aparece como Até cancelar.
+A repetição usa os mesmos contatos, textos, modelos sorteados e anexos da primeira rodada. Para mudar a lista ou retirar um contato, clique em Cancelar repetição e configure um novo envio. Use apenas com destinatários que autorizaram mensagens recorrentes.
+A tela mostra o próximo horário. Há uma repetição ativa por vez. Deixe o computador ligado e o MailDesk aberto. Não é preciso deixar a aba Nova mensagem selecionada. Ao voltar de uma suspensão, o programa executa no máximo uma rodada vencida. Não acumula rodadas.
+Uma falha de entrega, troca de conta, limite diário insuficiente ou fechamento do aplicativo cancela a repetição. Consulte Histórico para conferir as entregas. O botão de teste envia uma única mensagem, sem agendar.
+
+
+Provedores e segurança
+Em Configurações, informe o e-mail e confira o provedor detectado. O botão ao lado de ⓘ abre o serviço correspondente. Para ler as instruções, clique em ⓘ. O olhinho mostra somente o que você digitou, por até 15 segundos. A senha gravada não é exibida.
+Gmail — Ative a verificação em duas etapas e crie uma senha de aplicativo. Espaços são removidos automaticamente.
+Yahoo — Acesse Segurança da conta e procure Conexões externas > Criar senha de aplicativo.
+Zoho — Abra Segurança > Senhas específicas de aplicativo. Use Zoho Pro para organizações pagas e Outro para servidores regionais.
+Outlook.com, Hotmail e Microsoft 365 — Uma vez por instalação, informe o ID público do aplicativo Microsoft. Para obtê-lo, em Microsoft Entra > Registros de aplicativo, crie um aplicativo para contas corporativas e pessoais. Configure a plataforma Aplicativos móveis e de desktop e o retorno http://localhost. Em permissões de API, adicione a permissão delegada Office 365 Exchange Online > SMTP.Send. Use o ID do aplicativo (cliente). Não crie nem informe um segredo. O administrador da organização pode precisar autorizar o SMTP AUTH.
+Digite o e-mail principal, clique em Entrar com Microsoft e confirme no navegador. A conta é salva após o teste SMTP. A biblioteca MSAL mantém o cache local protegido pelo Windows. Desconectar remove a conta do MailDesk. Para revogar o acesso no provedor, use as configurações da própria conta.
