@@ -1,6 +1,6 @@
 MailDesk para Windows | Edição em português do Brasil
 Projeto original — SaiSkipper
-Edição brasileira e melhorias — Uerbison
+Edição brasileira e melhorias — Uerbson
 Base MIT em https://github.com/SaiSkipper/maildesk
 Revisão de origem 774318ea4ce8d27164cc93476dbdc6bd5e74f892
 

@@ -7,7 +7,7 @@ Aplicativo gráfico para Windows que personaliza e envia e-mails individuais a p
 ## Créditos e licença
 
 - **SaiSkipper** — desenvolvimento do [MailDesk original](https://github.com/SaiSkipper/maildesk).
-- **Uerbison** — adaptação brasileira e melhorias desta edição.
+- **Uerbson** — adaptação brasileira e melhorias desta edição.
 
 Esta edição deriva da [revisão 774318e](https://github.com/SaiSkipper/maildesk/tree/774318ea4ce8d27164cc93476dbdc6bd5e74f892) e mantém a licença MIT. Consulte [LICENSE](LICENSE).
 
