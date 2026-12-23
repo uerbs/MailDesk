@@ -159,6 +159,8 @@ PORTUGUESE = {
     "Sending": "Envio",
     "A short wait between e-mails and a daily cap keep your account from being flagged as spam. Gmail allows about 500 a day.": "Defina um intervalo e um limite diário de acordo com as regras do seu provedor.",
     "Wait between e-mails": "Intervalo entre e-mails",
+    "Random wait minimum": "Intervalo aleatório mínimo",
+    "Random wait maximum": "Intervalo aleatório máximo",
     " seconds": " segundos",
     "Most e-mails per day": "Limite diário de e-mails",
     " e-mails": " e-mails",
