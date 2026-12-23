@@ -98,9 +98,7 @@ class ContactsPage(QWidget):
         sheet = book.active
         sheet.title = "Contatos"
         headers = ["email", "name", "empresa", "cidade", "cargo", "telefone"]
-        example = ["maria@empresa.com", "Maria Silva", "Empresa Alfa", "São Paulo", "Gerente", "11999999999"]
         sheet.append(headers)
-        sheet.append(example)
         for cell in sheet[1]:
             cell.font = Font(bold=True, color="FFFFFF")
             cell.fill = PatternFill("solid", fgColor="4169E1")
