@@ -79,6 +79,8 @@ PORTUGUESE = {
     "Delete the template \"{name}\"?": "Excluir o modelo “{name}”?",
     "Every column in your file becomes a field you can put in the message, like {company} or {city}.": "Cada coluna da planilha vira um campo da mensagem, como {empresa} ou {cidade}.",
     "Import Excel or CSV": "Importar Excel ou CSV",
+    "Download Excel template": "Baixar modelo Excel",
+    "Excel template saved.": "Modelo Excel salvo.",
     "New empty list": "Nova lista vazia",
     "Search by name or e-mail": "Pesquisar por nome ou e-mail",
     "No lists yet. Import an Excel or CSV file with an e-mail column, or make a new list and paste addresses into it.": "Importe um Excel ou CSV com uma coluna de e-mail ou crie uma lista e cole os endereços.",

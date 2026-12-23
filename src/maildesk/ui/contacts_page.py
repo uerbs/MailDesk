@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
 
 from ..contacts import ContactImportError, ContactList, ImportResult, contacts_from_rows, contacts_from_text, read_table
 from ..library import Library
@@ -65,6 +67,7 @@ class ContactsPage(QWidget):
 
         left = QVBoxLayout()
         left.addWidget(button(t("Import Excel or CSV"), "primary", self._import_new))
+        left.addWidget(button(t("Download Excel template"), on_click=self._download_template))
         left.addWidget(button(t("New empty list"), on_click=self._new))
         left.addWidget(self.lists, 1)
         body = QHBoxLayout()
@@ -82,6 +85,40 @@ class ContactsPage(QWidget):
                                                       "message, like {company} or {city}.")))
         layout.addLayout(body, 1)
         self.refresh()
+
+    def _download_template(self) -> None:
+        filename, _ = QFileDialog.getSaveFileName(
+            self, t("Download Excel template"), "modelo_contatos_maildesk.xlsx",
+            t("Excel files (*.xlsx)"),
+        )
+        if not filename:
+            return
+        if not filename.lower().endswith(".xlsx"):
+            filename += ".xlsx"
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "Contatos"
+        headers = ["email", "name", "empresa", "cidade", "cargo", "telefone"]
+        example = ["maria@empresa.com", "Maria Silva", "Empresa Alfa", "São Paulo", "Gerente", "11999999999"]
+        sheet.append(headers)
+        sheet.append(example)
+        for cell in sheet[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="4169E1")
+        sheet.freeze_panes = "A2"
+        for column in sheet.columns:
+            letter = column[0].column_letter
+            sheet.column_dimensions[letter].width = max(14, min(32, max(len(str(c.value or "")) for c in column) + 2))
+        instructions = book.create_sheet("Instruções")
+        instructions.append(["Como usar este modelo"])
+        instructions.append(["A coluna email é obrigatória. As demais colunas podem ser usadas como {name}, {empresa}, {cidade}, {cargo} e {telefone} na mensagem."])
+        instructions.column_dimensions["A"].width = 110
+        try:
+            book.save(filename)
+        except OSError as exc:
+            warn(self, t("Contacts"), str(exc))
+            return
+        info(self, t("Contacts"), t("Excel template saved."))
 
     def refresh(self, select: str | None = None) -> None:
         select = select or (self.current.id if self.current else None)
