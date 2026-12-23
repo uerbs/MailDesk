@@ -102,13 +102,19 @@ def _reason(exc: Exception) -> str:
 
 def send_all(job: Job, *, on_result: Callable[[int, Result], None] = lambda i, r: None,
              should_stop: Callable[[], bool] = lambda: False,
+             wait_for_connection: Callable[[], bool] | None = None,
              connector: Callable[[Account, str], smtplib.SMTP] = connect,
              sleep: Callable[[float], None] = time.sleep) -> list[Result]:
     """Send each person their copy. Problems with one address don't stop the rest.
 
     Raises SendError only if the very first login fails; a stop later on marks the rest as skipped.
     """
-    server = connector(job.account, job.password)
+    try:
+        server = connector(job.account, job.password)
+    except (SendError, OSError, smtplib.SMTPException):
+        if wait_for_connection is None or not wait_for_connection():
+            raise
+        server = connector(job.account, job.password)
     results: list[Result] = []
     stop_reason = ""
 
@@ -126,10 +132,37 @@ def send_all(job: Job, *, on_result: Callable[[int, Result], None] = lambda i, r
             if server is None:
                 try:
                     server = connector(job.account, job.password)
-                except SendError as exc:
-                    stop_reason = str(exc)
-                    finish(index, Result(contact, FAILED, stop_reason))
-                    continue
+                except (SendError, OSError, smtplib.SMTPException) as exc:
+                    if wait_for_connection is None or not wait_for_connection():
+                        stop_reason = str(exc)
+                    else:
+                        try:
+                            server = connector(job.account, job.password)
+                        except (SendError, OSError, smtplib.SMTPException) as retry_exc:
+                            stop_reason = str(retry_exc)
+                    if stop_reason:
+                        finish(index, Result(contact, SKIPPED, stop_reason))
+                        continue
+            # NOOP validates the existing session before constructing this contact's message.
+            if server is not None:
+                try:
+                    server.noop()
+                except (smtplib.SMTPException, OSError):
+                    try:
+                        server.quit()
+                    except (smtplib.SMTPException, OSError):
+                        pass
+                    server = None
+                    if wait_for_connection is None or not wait_for_connection():
+                        stop_reason = "The server connection was lost."
+                    else:
+                        try:
+                            server = connector(job.account, job.password)
+                        except (SendError, OSError, smtplib.SMTPException) as exc:
+                            stop_reason = str(exc)
+                    if stop_reason:
+                        finish(index, Result(contact, SKIPPED, stop_reason))
+                        continue
             subject, body, files = job.variants.get(contact.email, (job.subject, job.body_html, job.attachments))
             message = build_message(from_name=job.account.from_name, from_email=job.account.email, to=contact,
                                     subject=subject, body_html=body, attachments=files)
@@ -138,7 +171,18 @@ def send_all(job: Job, *, on_result: Callable[[int, Result], None] = lambda i, r
                     server.send_message(message)
                     finish(index, Result(contact, SENT))
                     break
-                except smtplib.SMTPServerDisconnected:
+                except (smtplib.SMTPServerDisconnected, OSError):
+                    if wait_for_connection is not None:
+                        server = None
+                        if wait_for_connection():
+                            try:
+                                server = connector(job.account, job.password)
+                                continue
+                            except (SendError, OSError, smtplib.SMTPException):
+                                pass
+                        stop_reason = "The server closed the connection."
+                        finish(index, Result(contact, SKIPPED, stop_reason))
+                        break
                     if attempt == 2:
                         stop_reason = "The server closed the connection."
                         finish(index, Result(contact, FAILED, stop_reason))

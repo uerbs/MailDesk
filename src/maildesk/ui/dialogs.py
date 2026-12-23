@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 import time
 import math
+import threading
 from PySide6.QtCore import QTimer
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
@@ -24,7 +25,7 @@ from PySide6.QtWidgets import (
 
 from ..contacts import Contact
 from ..render import blank_fields, fill, fill_subject
-from ..sender import FAILED, SENT, Job, Result, SendError, send_all
+from ..sender import FAILED, SENT, Job, Result, SendError, connect, send_all
 from .i18n import t
 from .theme import status_colour
 from .widgets import button, label, plain_tip, row
@@ -102,16 +103,50 @@ class _Worker(QObject):
     result = Signal(int, object)
     failed = Signal(str)
     finished = Signal()
+    connection_lost = Signal(str)
+    connection_restored = Signal()
 
     def __init__(self, job: Job):
         super().__init__()
         self.job = job
         self.stopping = False
+        self._resume = threading.Event()
+        self._resume.clear()
+
+    def continue_after_connection(self) -> None:
+        self._resume.set()
+
+    def wait_for_connection(self) -> bool:
+        self.connection_lost.emit("A conexão SMTP foi perdida durante o envio.")
+        # The worker owns the socket and performs the automatic retry, so the UI stays responsive.
+        time.sleep(10)
+        if self.stopping:
+            return False
+        try:
+            test = connect(self.job.account, self.job.password)
+            test.quit()
+            self.connection_restored.emit()
+            return True
+        except Exception:
+            self.connection_lost.emit("A reconexão automática falhou. Clique em Continuar envio para tentar novamente.")
+        while not self.stopping:
+            self._resume.wait(0.25)
+            if self._resume.is_set():
+                self._resume.clear()
+                try:
+                    test = connect(self.job.account, self.job.password)
+                    test.quit()
+                    self.connection_restored.emit()
+                    return True
+                except Exception as exc:
+                    self.connection_lost.emit(f"Não foi possível reconectar: {exc}")
+        return False
 
     @Slot()
     def run(self) -> None:
         try:
-            send_all(self.job, on_result=lambda i, r: self.result.emit(i, r), should_stop=lambda: self.stopping)
+            send_all(self.job, on_result=lambda i, r: self.result.emit(i, r), should_stop=lambda: self.stopping,
+                     wait_for_connection=self.wait_for_connection)
         except SendError as exc:
             self.failed.emit(str(exc))
         except Exception as exc:  # shown to the user rather than crashing the app
@@ -125,6 +160,13 @@ class SendDialog(QDialog):
 
     def __init__(self, parent, job: Job, *, theme: str, on_result: Callable[[Result], None]):
         super().__init__(parent)
+        # Keep the send worker running while the progress window is minimized.
+        # QDialog does not show a minimize button unless it is requested.
+        self.setWindowFlags(
+            self.windowFlags()
+            | Qt.WindowType.WindowMinimizeButtonHint
+            | Qt.WindowType.WindowSystemMenuHint
+        )
         self.setWindowTitle(t("Sending"))
         self.resize(830, 560)
         self.theme = theme
@@ -150,6 +192,10 @@ class SendDialog(QDialog):
         self.clock.timeout.connect(self._remaining)
         self.error = label("", "badNote", wrap=True)
         self.error.hide()
+        self.connection_note = label("", "badNote", wrap=True)
+        self.connection_note.hide()
+        self.continue_button = button(t("Continuar envio"), "primary", self._continue_send)
+        self.continue_button.hide()
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels([t("E-mail"), t("Status"), t("Message"), t("Problem")])
         self.table.verticalHeader().hide()
@@ -174,6 +220,8 @@ class SendDialog(QDialog):
         layout.addWidget(self.counter)
         layout.addWidget(self.countdown)
         layout.addWidget(self.error)
+        layout.addWidget(self.connection_note)
+        layout.addWidget(self.continue_button)
         layout.addWidget(self.table, 1)
         layout.addLayout(row(None, self.stop_button, self.close_button))
         self._count()
@@ -184,6 +232,8 @@ class SendDialog(QDialog):
         self.thread.started.connect(self.worker.run)
         self.worker.result.connect(self._result)
         self.worker.failed.connect(self._failed)
+        self.worker.connection_lost.connect(self._connection_lost)
+        self.worker.connection_restored.connect(self._connection_restored)
         self.worker.finished.connect(self._finished)
         self.worker.finished.connect(self.thread.quit, Qt.ConnectionType.DirectConnection)  # quit is thread-safe
         self.thread.start()
@@ -228,6 +278,25 @@ class SendDialog(QDialog):
     def _failed(self, message: str) -> None:
         self.error.setText(message)
         self.error.show()
+
+    def _connection_lost(self, message: str) -> None:
+        self.connection_note.setText(message)
+        self.connection_note.show()
+        # The first notification starts the automatic 10-second retry. Any
+        # subsequent notification means that retry failed and needs user input.
+        if "perdida durante" not in message:
+            self.continue_button.show()
+            self.continue_button.setEnabled(True)
+        self.setWindowTitle(t("Perda de conexão"))
+
+    def _connection_restored(self) -> None:
+        self.connection_note.hide()
+        self.continue_button.hide()
+        self.setWindowTitle(t("Sending"))
+
+    def _continue_send(self) -> None:
+        self.continue_button.setEnabled(False)
+        self.worker.continue_after_connection()
 
     def _stop(self) -> None:
         self.worker.stopping = True
