@@ -68,7 +68,6 @@ class ContactsPage(QWidget):
         left = QVBoxLayout()
         left.addWidget(button(t("Import Excel or CSV"), "primary", self._import_new))
         left.addWidget(button(t("Download Excel template"), on_click=self._download_template))
-        left.addWidget(button(t("New empty list"), on_click=self._new))
         left.addWidget(self.lists, 1)
         body = QHBoxLayout()
         body.setSpacing(16)
