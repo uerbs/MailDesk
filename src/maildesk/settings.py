@@ -11,6 +11,8 @@ from .store import read_json, write_json
 @dataclass
 class Settings:
     pause_seconds: float = 2.0
+    pause_min_seconds: float = 2.0
+    pause_max_seconds: float = 2.0
     daily_limit: int = 400
     theme: str = "light"  # light | dark
     language: str = "en"  # en | ar
@@ -45,6 +47,8 @@ class Settings:
         self.pause_seconds = max(0.0, float(self.pause_seconds))
         if self.pause_seconds == float("inf"):
             self.pause_seconds = 2.0
+        self.pause_min_seconds = max(0.0, float(getattr(self, "pause_min_seconds", self.pause_seconds)))
+        self.pause_max_seconds = max(self.pause_min_seconds, float(getattr(self, "pause_max_seconds", self.pause_seconds)))
         self.daily_limit = min(max(int(self.daily_limit), 1), 10_000)
         self.theme = self.theme if self.theme in ("light", "dark") else "light"
         # Keep this in sync with ui.i18n.LANGUAGES. Unsupported languages

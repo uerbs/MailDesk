@@ -6,6 +6,7 @@ import smtplib
 import socket
 import ssl
 import time
+import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -36,6 +37,8 @@ class Job:
     body_html: str
     attachments: list[Attachment] = field(default_factory=list)
     pause: float = 2.0
+    pause_min: float | None = None
+    pause_max: float | None = None
     variants: dict[str, tuple[str, str, list[Attachment]]] = field(default_factory=dict)
     model_names: dict[str, str] = field(default_factory=dict)
 
@@ -204,6 +207,8 @@ def send_all(job: Job, *, on_result: Callable[[int, Result], None] = lambda i, r
                     finish(index, Result(contact, FAILED, _reason(exc)))
                     break
             if index < len(job.recipients) - 1 and not stop_reason and job.pause > 0:
+                if job.pause_min is not None and job.pause_max is not None:
+                    job.pause = random.uniform(job.pause_min, max(job.pause_min, job.pause_max))
                 # A long idle SMTP session may expire before the next recipient.
                 if job.pause >= 60:
                     try:

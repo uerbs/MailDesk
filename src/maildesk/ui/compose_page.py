@@ -384,12 +384,14 @@ class ComposePage(QWidget):
             batches = {m.id: dict(subject=m.subject, body_html=m.body_html, attachments=list(m.attachments),
                                 list_name=name, template_name=m.name, total=counts[m.id])
                        for m in self._models() if counts[m.id]}
-            job = Job(account, "", people, "", "", pause=self.lib.settings.pause_seconds,
+            job = Job(account, "", people, "", "", pause=self.lib.settings.pause_min_seconds,
+                      pause_min=self.lib.settings.pause_min_seconds, pause_max=self.lib.settings.pause_max_seconds,
                       variants={email: (m.subject, m.body_html, files[m.id]) for email, m in plan.items()})
         else:
             group = {p.email: "" for p in people}
             job = Job(account, "", people, self.editor.subject.text(), self.editor.body_html(), files,
-                      pause=self.lib.settings.pause_seconds)
+                      pause=self.lib.settings.pause_min_seconds,
+                      pause_min=self.lib.settings.pause_min_seconds, pause_max=self.lib.settings.pause_max_seconds)
             batches = {"": dict(subject=job.subject, body_html=job.body_html, attachments=self.editor.attachments(),
                                 list_name=name, template_name=self.template_box.currentText() if self.template_box.currentIndex() > 0 else "",
                                 total=len(people))}
@@ -407,7 +409,8 @@ class ComposePage(QWidget):
 
     def _deliver(self, schedule, password, automatic):
         ids = {key: self.lib.history.start(**values) for key, values in schedule.batches.items()}
-        job = replace(schedule.job, password=password, pause=self.lib.settings.pause_seconds)
+        job = replace(schedule.job, password=password, pause=self.lib.settings.pause_min_seconds,
+                      pause_min=self.lib.settings.pause_min_seconds, pause_max=self.lib.settings.pause_max_seconds)
         dialog = SendDialog(self, job, theme=self.lib.settings.theme,
                             on_result=lambda r: self.lib.history.record(ids[schedule.group[r.contact.email]], r))
         dialog.auto_close = automatic

@@ -108,6 +108,8 @@ class SettingsPage(QWidget):
         self.pause_unit = QComboBox()
         self.pause_unit.addItem(t("Seconds"), "seconds")
         self.pause_unit.addItem(t("Minutes"), "minutes")
+        self.pause_min = QSpinBox(); self.pause_min.setRange(0, 999_999_999); self.pause_min.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.pause_max = QSpinBox(); self.pause_max.setRange(0, 999_999_999); self.pause_max.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
         self.limit = QSpinBox()
         self.limit.setRange(1, 10000)
         self.limit.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
@@ -123,7 +125,8 @@ class SettingsPage(QWidget):
             widget.setObjectName("sendingCalendarInput")
         sending_form = QFormLayout()
         sending_form.setSpacing(10)
-        sending_form.addRow(t("Wait between e-mails"), row(self.pause, self.pause_unit))
+        sending_form.addRow(t("Random wait minimum"), row(self.pause_min, self.pause_unit))
+        sending_form.addRow(t("Random wait maximum"), row(self.pause_max, self.pause_unit))
         sending_form.addRow(t("Most e-mails per day"), self.limit)
         sending_form.addRow(t("Sending window"), row(self.window_start, label(t("until")), self.window_end))
         sending_form.addRow(t("Allowed days"), row(*self.weekdays))
@@ -199,6 +202,9 @@ class SettingsPage(QWidget):
         s = self.lib.settings
         self.pause_unit.setCurrentIndex(self.pause_unit.findData(s.pause_unit))
         self.pause.setValue(int(s.pause_seconds // (60 if s.pause_unit == "minutes" else 1)))
+        factor = 60 if s.pause_unit == "minutes" else 1
+        self.pause_min.setValue(int(s.pause_min_seconds // factor))
+        self.pause_max.setValue(int(s.pause_max_seconds // factor))
         self.limit.setValue(s.daily_limit)
         self.window_start.setTime(QTime.fromString(s.window_start, "HH:mm"))
         self.window_end.setTime(QTime.fromString(s.window_end, "HH:mm"))
@@ -473,6 +479,10 @@ class SettingsPage(QWidget):
         s = self.lib.settings
         s.pause_unit = self.pause_unit.currentData()
         s.pause_seconds = self.pause.value() * (60 if s.pause_unit == "minutes" else 1)
+        factor = 60 if s.pause_unit == "minutes" else 1
+        s.pause_min_seconds = self.pause_min.value() * factor
+        s.pause_max_seconds = self.pause_max.value() * factor
+        s.pause_seconds = s.pause_min_seconds
         s.daily_limit = self.limit.value()
         s.window_start = self.window_start.time().toString("HH:mm")
         s.window_end = self.window_end.time().toString("HH:mm")
